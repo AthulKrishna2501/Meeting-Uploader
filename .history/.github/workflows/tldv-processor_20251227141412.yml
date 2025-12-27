@@ -1,0 +1,32 @@
+name: TL;DV Processor
+
+on:
+  workflow_dispatch:        # manual trigger
+  schedule:
+    - cron: "30 3 * * *"    # runs daily at 09:00 IST
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330    # 5.5 hours safety
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt update
+          sudo apt install -y ffmpeg
+
+      - name: Run TL;DV pipeline
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          go run main.go

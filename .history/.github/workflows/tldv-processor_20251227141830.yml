@@ -1,0 +1,42 @@
+name: TL;DV Processor
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 3 * * *"   # 09:00 IST
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+
+    steps:
+      - name: 🧾 Checkout repo
+        uses: actions/checkout@v4
+
+      - name: 🟢 Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: 🎬 Install ffmpeg
+        run: |
+          echo "Installing ffmpeg..."
+          ffmpeg -version || true
+          sudo apt update
+          sudo apt install -y ffmpeg
+          ffmpeg -version
+
+      - name: 🔐 Validate secrets
+        run: |
+          echo "TELEGRAM_BOT_TOKEN loaded: ${{ secrets.TELEGRAM_BOT_TOKEN != '' }}"
+          echo "TELEGRAM_CHAT_ID loaded: ${{ secrets.TELEGRAM_CHAT_ID != '' }}"
+
+      - name: 🚀 Run TL;DV pipeline
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          echo "Starting pipeline at $(date)"
+          go run main.go
+          echo "Pipeline finished at $(date)"
